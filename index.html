@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>方向鍵紀錄與顯示工具</title>
+    <style>
+        /* --- 基礎排版與字體 --- */
+        body {
+            font-family: 'Microsoft JhengHei', Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 30px;
+            background-color: #e6e6fa; /* 淡紫色背景 */
+            color: #333;
+        }
+        #mainContainer {
+            background: white;
+            padding: 30px 40px;
+            border-radius: 16px;
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+            max-width: 800px;
+            width: 95%;
+            text-align: center;
+        }
+        h1 {
+            color: #6a5acd; /* 藍紫色標題 */
+            margin-bottom: 30px;
+        }
+
+        /* --- 輸出序列顯示區塊 --- */
+        #outputDisplay {
+            /* 位於上方，顯示純中文方向序列 */
+            background-color: #f0f8ff; /* 淺藍色背景 */
+            border: 2px solid #6a5acd;
+            font-size: 2em;
+            font-weight: bold;
+            color: #483d8b; /* 深藍紫色文字 */
+            min-height: 80px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            margin-bottom: 40px; 
+            border-radius: 8px;
+            word-break: break-all; 
+        }
+
+        /* --- 輸入鍵盤顯示區塊 (視覺化按鍵) --- */
+        #inputDisplayContainer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .key-row {
+            display: flex;
+            gap: 5px;
+        }
+
+        .key-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 50px;
+            height: 50px;
+            background-color: #ddd;
+            color: #333;
+            font-size: 1.1em;
+            font-weight: bold;
+            border-radius: 6px;
+            border-bottom: 3px solid #bbb;
+            user-select: none; /* 禁用選取 */
+            transition: background-color 0.1s;
+        }
+
+        /* 按下鍵盤時的視覺回饋 */
+        .key-active {
+            background-color: #6a5acd; /* 按下時變為藍紫色 */
+            color: white;
+            border-bottom: 3px solid #483d8b;
+            transform: translateY(2px);
+        }
+        
+        .space-bar {
+            width: 200px;
+            height: 40px;
+            background-color: #bbb;
+            color: white;
+            font-size: 1em;
+            border-bottom: 3px solid #999;
+        }
+
+        /* --- 指示區塊樣式 --- */
+        .instruction-list {
+            list-style: none;
+            padding: 0;
+            margin: 20px 0 0;
+            font-size: 1.1em;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div id="mainContainer">
+        <h1>⬆️ 方向鍵紀錄工具 (純中文輸出)</h1>
+
+        <h2>方向序列紀錄</h2>
+        <div id="outputDisplay">請按下鍵盤上的方向鍵 (↑ ↓ ← →)</div>
+
+        <hr>
+        
+        <h2>視覺化輸入</h2>
+        <div id="inputDisplayContainer">
+            <div class="key-row">
+                <div id="key-ArrowUp" class="key-box">上</div>
+            </div>
+            <div class="key-row">
+                <div id="key-ArrowLeft" class="key-box">左</div>
+                <div id="key-ArrowDown" class="key-box">下</div>
+                <div id="key-ArrowRight" class="key-box">右</div>
+            </div>
+             <div class="key-row">
+                <div id="key-Space" class="key-box space-bar">空白鍵 (清除)</div>
+            </div>
+        </div>
+        
+        <ul class="instruction-list">
+            <li>**方向鍵 (↑ ↓ ← →)**：紀錄方向並顯示中文序列。</li>
+            <li>**空白鍵 (Space)**：清除上方的所有紀錄。</li>
+        </ul>
+    </div>
+
+<script>
+    const outputDisplay = document.getElementById('outputDisplay');
+    let directionSequence = []; // 儲存中文方向序列
+
+    const keyMap = {
+        'ArrowUp': '上',
+        'ArrowDown': '下',
+        'ArrowLeft': '左',
+        'ArrowRight': '右'
+    };
+
+    /** -------------------------
+     * 處理方向鍵輸入 (鍵盤 + 點擊共用)
+     * ------------------------- */
+    function handleKeyInput(key) {
+
+        // 空白鍵清除
+        if (key === 'Space') {
+            resetData();
+            activateKeyVisual('key-Space');
+            return;
+        }
+
+        // 一般方向鍵
+        if (keyMap[key]) {
+            directionSequence.push(keyMap[key]);
+            activateKeyVisual(`key-${key}`);
+        }
+
+        updateDisplay();
+    }
+
+    /** -------------------------
+     * 按鈕視覺效果
+     * ------------------------- */
+    function activateKeyVisual(id) {
+        const keyElement = document.getElementById(id);
+        if (!keyElement) return;
+
+        keyElement.classList.add('key-active');
+        setTimeout(() => keyElement.classList.remove('key-active'), 150);
+    }
+
+    /** -------------------------
+     * 鍵盤事件
+     * ------------------------- */
+    document.addEventListener('keydown', (event) => {
+        const key = event.key;
+
+        if (key in keyMap || key === ' ') {
+            event.preventDefault();
+        }
+
+        if (key === ' ') {
+            handleKeyInput('Space');
+        } else if (key in keyMap) {
+            handleKeyInput(key);
+        }
+    });
+
+    /** -------------------------
+     * 點擊事件：讓方塊可點擊
+     * ------------------------- */
+    document.querySelectorAll('.key-box').forEach(btn => {
+        btn.style.cursor = 'pointer';
+
+        btn.addEventListener('click', () => {
+            const id = btn.id; // ex: key-ArrowUp
+
+            if (id === 'key-Space') {
+                handleKeyInput('Space');
+                return;
+            }
+
+            // key-ArrowUp -> ArrowUp
+            const key = id.replace('key-', '');
+            handleKeyInput(key);
+        });
+    });
+
+    /** -------------------------
+     * 更新輸出文字
+     * ------------------------- */
+    function updateDisplay() {
+        outputDisplay.textContent = directionSequence.join(' • ');
+    }
+
+    /** -------------------------
+     * 清除資料
+     * ------------------------- */
+    function resetData() {
+        directionSequence = [];
+        outputDisplay.textContent = '紀錄已清空，請繼續輸入方向鍵';
+    }
+
+    resetData();
+</script>
+
+</body>
+</html>
